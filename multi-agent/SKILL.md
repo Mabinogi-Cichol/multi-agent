@@ -13,7 +13,9 @@ description: "通过子 Agent 并行完成复杂仓库任务中的代码探索�
 
 创建子 Agent 前，先识别任务依赖和潜在的写入冲突。禁止把重叠的写入范围同时交给多个 Agent。适合时，可以并行执行彼此独立的只读任务；同时存活的 Agent 总数不得超过当前可用并发槽位。
 
-开始规划委派时，先读取 [`config/model-routing.yaml`](config/model-routing.yaml)。该文件定义允许的模型范围、当前模型档位、可见性和软预算边界；若配置中的模型在当前运行时不可用，按照配置和路由策略在允许范围内降级，不能静默替换。继承主 Agent 也必须确认其实际模型在允许范围内，否则由主 Agent 继续工作。
+对 `routing.require_user_approval` 中的系列（含 Astra），即使是继承主 Agent 或降级，也必须先告知用户实际模型、任务、数量、推理强度和原因，获得明确同意后才能使用。普通路由公告不构成授权。
+
+开始规划委派时，先读取 [`config/model-routing.yaml`](config/model-routing.yaml)。该文件定义允许的模型系列、当前模型档位、可见性和软预算边界；若目标系列在当前运行时不可用，按照配置和路由策略在允许范围内降级，不能静默替换。继承主 Agent 也必须确认其实际模型在允许范围内，否则由主 Agent 继续工作。
 
 ## 规划任务
 
@@ -29,7 +31,7 @@ description: "通过子 Agent 并行完成复杂仓库任务中的代码探索�
 
 角色文件定义长期稳定的职责和行为边界；TaskSpec 定义本次任务。创建子 Agent 时，把对应角色、TaskSpec 和[结果协议](references/result-protocol.md)共同写入任务消息。不要只发送角色名，也不要让子 Agent 自行猜测写入范围。
 
-每次创建子 Agent 前，都必须读取[路由策略](references/routing-policy.md)，结合模型配置确定能力档位、实际模型和推理强度，并将选择结果写入 TaskSpec。若运行时不支持模型覆盖，则明确记录为继承主 Agent，不能假装已经完成模型路由。
+每次创建子 Agent 前，都必须读取[路由策略](references/routing-policy.md)，结合配置与本批次的运行时模型列表（优先调用 `list_agent_models`）确定能力档位、系列内的可用版本和推理强度，并将选择结果写入 TaskSpec。仅在满足路由策略的继承条件时记录为继承主 Agent。
 
 当配置中的 `visibility.announce_before_spawn` 为 `true` 时，在调用 `spawn_agent` 前向用户公开本轮计划创建的 Agent、任务、模型、推理强度和上下文传递方式；多个 Agent 可以合并为一个简短列表。配置覆盖、不可用模型降级或继承主 Agent 时，必须同时说明原因。这里公开的是本次调用实际请求的路由，不应声称它是精确 token 预算。
 
